@@ -1,0 +1,34 @@
+
+name: Deploy Amazon Clone to EC2
+
+on:
+  workflow_run:
+    workflows: ["Build and Push Amazon Clone"]
+    types:
+      - completed
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            sudo docker pull swamy2088/amazon-clone:latest
+            sudo docker rm -f amazon-app || true
+            sudo docker run -d \
+              --name amazon-app \
+              --restart unless-stopped \
+              -p 80:80 \
+              --log-driver awslogs \
+              --log-opt awslogs-region=ap-south-1 \
+              --log-opt awslogs-group=/8byte/amazon-clone \
+              --log-opt awslogs-stream=amazon-app \
+              swamy2088/amazon-clone:latest
