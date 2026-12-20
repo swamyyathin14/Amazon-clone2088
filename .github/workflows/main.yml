@@ -23,7 +23,7 @@ jobs:
         run: npm install
 
       - name: Trivy File System Scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           scan-type: fs
           scan-ref: .
@@ -38,7 +38,7 @@ jobs:
         run: docker build -t "$IMAGE_TAG" .
 
       - name: Trivy Docker Image Scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           image-ref: ${{ secrets.DOCKER_USERNAME }}/amazon-clone:${{ github.run_number }}
           format: json
