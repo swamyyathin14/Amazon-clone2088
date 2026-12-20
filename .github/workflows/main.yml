@@ -1,4 +1,3 @@
-
 name: Build and Push Amazon Clone
 
 on:
@@ -14,19 +13,23 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout source code
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      # 2. Setup Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
+      # 3. Install dependencies
       - name: Install Dependencies
         run: npm install
 
+      # 4. Trivy filesystem security scan
       - name: Trivy File System Scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -34,32 +37,38 @@ jobs:
           output: trivyfs.txt
           exit-code: '0'
 
+      # 5. Set Docker image tag
       - name: Set Docker Image Tag
-        run: echo "IMAGE_TAG=${{ secrets.DOCKER_USERNAME }}/amazon-clone:${{ github.run_number }}" >> $GITHUB_ENV
+        run: echo "IMAGE_TAG=${{ secrets.DOCKER_USERNAME }}/amazon-clone:${{ github.run_number }}" >> "$GITHUB_ENV"
 
+      # 6. Build Docker image
       - name: Build Docker Image
         run: docker build -t "$IMAGE_TAG" .
 
+      # 7. Trivy Docker image scan
       - name: Trivy Docker Image Scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ secrets.DOCKER_USERNAME }}/amazon-clone:${{ github.run_number }}
           format: json
           output: trivy-image-report.json
           exit-code: '0'
 
+      # 8. Login to Docker Hub
       - name: Docker Hub Login
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
+      # 9. Push image to Docker Hub
       - name: Push Docker Image
         run: |
           docker push "$IMAGE_TAG"
           docker tag "$IMAGE_TAG" "${{ secrets.DOCKER_USERNAME }}/amazon-clone:latest"
           docker push "${{ secrets.DOCKER_USERNAME }}/amazon-clone:latest"
 
+      # 10. Upload security scan reports
       - name: Upload Scan Reports
         if: always()
         uses: actions/upload-artifact@v4
