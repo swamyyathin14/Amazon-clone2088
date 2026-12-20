@@ -1,8 +1,10 @@
+
 name: Deploy Amazon Clone to EC2
 
 on:
   workflow_run:
-    workflows: ["Build and Push Amazon Clone"]
+    workflows:
+      - Build and Push Amazon Clone
     types:
       - completed
   workflow_dispatch:
@@ -11,23 +13,23 @@ permissions:
   contents: read
 
 jobs:
-  deploy:
+  staging:
+    name: Deploy to Staging
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment: staging
 
     steps:
-      - name: Deploy to EC2
+      - name: Deploy application to EC2
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
+            set -e
             sudo docker pull swamy2088/amazon-clone:latest
-
             sudo docker rm -f amazon-app || true
-
             sudo docker run -d \
               --name amazon-app \
               --restart unless-stopped \
@@ -37,7 +39,33 @@ jobs:
               --log-opt awslogs-group=/8byte/amazon-clone \
               --log-opt awslogs-stream=amazon-app \
               swamy2088/amazon-clone:latest
-
             sudo docker ps
 
+  production:
+    name: Deploy to Production
+    needs: staging
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Deploy application to EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            sudo docker pull swamy2088/amazon-clone:latest
+            sudo docker rm -f amazon-app || true
+            sudo docker run -d \
+              --name amazon-app \
+              --restart unless-stopped \
+              -p 80:80 \
+              --log-driver awslogs \
+              --log-opt awslogs-region=ap-south-1 \
+              --log-opt awslogs-group=/8byte/amazon-clone \
+              --log-opt awslogs-stream=amazon-app \
+              swamy2088/amazon-clone:latest
+            sudo docker ps
 
