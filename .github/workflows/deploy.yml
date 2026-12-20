@@ -1,6 +1,6 @@
 
 
-name: Deploy Amazon Clone to EC2
+name: Deploy Amazon Clone to EC21
 
 on:
   workflow_run:
