@@ -1,4 +1,3 @@
-
 name: Deploy Amazon Clone to EC2
 
 on:
@@ -8,10 +7,14 @@ on:
       - completed
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    environment: staging
 
     steps:
       - name: Deploy to EC2
@@ -22,7 +25,9 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
             sudo docker pull swamy2088/amazon-clone:latest
+
             sudo docker rm -f amazon-app || true
+
             sudo docker run -d \
               --name amazon-app \
               --restart unless-stopped \
@@ -32,3 +37,7 @@ jobs:
               --log-opt awslogs-group=/8byte/amazon-clone \
               --log-opt awslogs-stream=amazon-app \
               swamy2088/amazon-clone:latest
+
+            sudo docker ps
+
+
